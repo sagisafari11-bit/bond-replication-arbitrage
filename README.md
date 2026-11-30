@@ -1,97 +1,121 @@
-# Bond Pricing and Arbitrage Analysis
+# Bond Pricing and Portfolio Replication
 
-A Python-based fixed-income analysis project that calculates bond prices, generates future cash flows, compares theoretical prices with market prices, and identifies the cheapest combination of available bonds to replicate a target cash-flow profile.
+I started this project while taking Columbia University's Introduction to Financial Engineering and Risk Management course on Coursera. I wanted to put what I was learning into practice by implementing the mathematical models in Python.
 
-## Features
+When I got to bond replication, I realised that it could be formulated as a constrained optimisation problem. I was already familiar with Lagrangian optimisation and KKT conditions from my background in electrical engineering and power system analysis, so I thought it would be interesting to apply the same methods to a financial problem.
 
-### 1. Bond Pricing
+For this project, I considered the perspective of a bond trading firm that wants to evaluate bond prices, minimise investment costs and identify potential arbitrage opportunities in the market.
 
-Calculates the theoretical price of a fixed-rate bond using its face value, annual coupon rate, maturity, and yield to maturity.
+## Bond Pricing and Valuation
 
-The model assumes semi-annual coupon payments and discounts each payment using the semi-annual yield.
+The first part of the project focuses on determining whether a bond is fairly priced based on a required yield to maturity.
 
-### 2. Bond Cash-Flow Generation
+The following bond parameters were assumed:
 
-Generates the cash flows associated with a bond, including:
-- Periodic coupon payments.
-- Repayment of face value at maturity.
-- A semi-annual payment schedule.
+- Face value: 1,000
+- Annual coupon rate: 5%
+- Remaining time to maturity: 2 years
+- Payment frequency: Semi-annual
+- Required yield to maturity: 6%
 
-### 3. Present Value Analysis
+The question here is how much the firm should be willing to pay for the bond to achieve a yield to maturity of 6%, given that the original coupon rate is fixed at 5%.
 
-Calculates the present value of each future cash flow using a specified discount rate. The individual present values can then be summed to obtain the theoretical bond price.
+To calculate this, the model generates the future cash flows of the bond, including the coupon payments and the repayment of the face value at maturity, and discounts them to their present values using the required yield.
 
-The theoretical price is compared with the market price to classify the bond as overpriced, underpriced, or fairly priced.
+By comparing the calculated price with the current market price, the firm can determine whether the bond is overpriced, underpriced or fairly priced relative to its required yield and use this information when making trading decisions.
 
-### 4. Bond Replication and Arbitrage Analysis
+**Results:**
 
-The project includes an optimisation function that searches for a combination of available bonds capable of reproducing a target cash-flow profile.
+- Calculated bond price: 981.41
+- Market price: 1020
+- Price difference: 38.59
+- Conclusion: The bond is overpriced relative to the required yield.
 
-The algorithm:
-- Represents the available bonds as a cash-flow matrix.
-- Examines different combinations of bonds.
-- Uses symbolic equations and Lagrangian stationarity conditions.
-- Enforces non-negative bond quantities.
-- Checks optimality conditions, including complementary slackness.
-- Calculates the cost of the replicating portfolio.
-- Compares the replication cost with the target bond's market price to estimate the potential arbitrage opportunity.
-The optimisation algorithm is implemented using Python, NumPy, and SymPy. It evaluates candidate portfolios and retains the lowest-cost feasible portfolio found, subject to the conditions implemented in the model.
-## Inputs
-1. Individual Bond Pricing
-- face_value: The bond's face value.
-- coupun_rate: The annual coupon rate.
-- maturity: The yield or discount rate used to calculate present value.
-- years: The bond's maturity in years.
-2. Cash-Flow and Present-Value Calculations
-- face_value, coupun_rate, years: Used by bond_cashflow() to generate the bond's semiannual coupon payments and final principal repayment.
-- cash_flow, maturity: Used by present_values() to calculate the present value of each cash flow using the discount rate.
-3. Bond Portfolio Optimisation
-- bonds: Cash flows of the available bonds at each payment date.
-- prices: Market prices of the available bonds.
-- target: Cash flows to be replicated.
-- target_price: Market price of the target bond, used to compare against the minimum replication cost.
-## Technologies Used
+## Bond Replication and Arbitrage
+
+For the second part, I wanted to see whether the firm could achieve the same financial outcome as purchasing a particular bond, but at a lower investment cost.
+
+Instead of purchasing the target bond directly, the analysis identifies the cheapest combination of other bonds available in the market that would generate exactly the same cash flows at each payment date.
+
+This can help the firm reduce its investment costs or identify potential arbitrage opportunities by exploiting price differences between financially equivalent portfolios.
+
+I formulated this as an optimisation problem where the objective is to minimise the total cost of purchasing the bonds, while making sure that the cash flows match those of the target bond at every payment date.
+
+**Objective function:**
+
+Minimise pᵀx
+
+**Constraints:**
+
+Ax = T
+
+x ≥ 0
+
+Where:
+
+- A is the cash-flow matrix of the available bonds.
+- p is the vector of bond prices.
+- x is the quantity purchased of each bond.
+- T is the target cash-flow vector.
+
+The quantities must be non-negative, as short selling is not considered within the replicating portfolio.
+
+## Optimisation Method
+
+To solve the problem, I used the Lagrangian method and Karush–Kuhn–Tucker (KKT) conditions.
+
+I also used bitmask enumeration to go through different combinations of available bonds and determine which bonds should be included in the portfolio.
+
+For each eligible combination, the code:
+
+1. Identifies the active bonds and constructs the corresponding cash-flow matrix and price vector.
+2. Constructs the Lagrangian using the objective function and cash-flow constraints.
+3. Calculates the partial derivatives of the Lagrangian to obtain the stationarity equations.
+4. Solves the resulting system of equations using SymPy to determine the bond quantities and Lagrange multipliers.
+5. Checks primal feasibility, dual feasibility and complementary slackness to verify that the KKT conditions are satisfied.
+6. Reconstructs the full portfolio, assigning zero quantities to inactive bonds.
+7. Calculates the total investment cost and keeps track of the cheapest valid solution.
+
+The replication cost is then compared with the market price of the target bond to determine the potential cost savings and identify whether an arbitrage opportunity exists.
+
+## Example
+
+To test the optimisation model, I used three available bonds with cash flows across three payment dates.
+
+| Bond        | Date 1 | Date 2 | Date 3 | Market Price |
+| ----------- | -----: | -----: | -----: | -----------: |
+| Bond 0      |     50 |   1050 |      0 |          980 |
+| Bond 1      |     20 |   1020 |      0 |         1000 |
+| Bond 2      |      0 |     40 |   1040 |         1010 |
+| Target Bond |     70 |   2110 |   1040 |         3200 |
+
+The optimal solution is to purchase one unit of each available bond.
+
+**Results:**
+
+- Optimal bond quantities: [1, 1, 1]
+- Replication cost: 2990
+- Target bond market price: 3200
+- Price difference: 210
+
+In this example, the firm could receive exactly the same future cash flows while spending 210 less on its initial investment.
+
+Alternatively, the firm could exploit this price difference by short selling the target bond for 3200 and purchasing the replicating portfolio for 2990.
+
+Since the cash flows generated by the replicating portfolio exactly match the future payment obligations of the short position, the firm could generate an upfront arbitrage profit of 210 without having to predict future bond prices, assuming no transaction costs, borrowing costs or differences in credit risk.
+
+## Libraries and Tools Used
 
 - Python
-- NumPy
-- SymPy
-- Fixed-income valuation
-- Present value calculations
-- Cash-flow replication
-- Constrained optimisation
-- Arbitrage analysis
+- NumPy — matrix operations, portfolio reconstruction and numerical calculations.
+- SymPy — symbolic differentiation and solving the Lagrangian system of equations.
 
-## How It Works
+## Running the Code
 
-1. Define a bond's face value, coupon rate, maturity, and discount rate.
-2. Calculate its theoretical price and future cash flows.
-3. Discount the cash flows to their present values.
-4. Compare the theoretical value with the observed market price.
-5. Define a target cash-flow profile and a set of available bonds.
-6. Search for a feasible portfolio that replicates the target cash flows at the lowest cost.
-7. Compare the target market price with the replication cost.
+Install the required Python libraries if they are not already installed:
 
-## Running the Project
+```bash
+pip install numpy sympy
+```
 
-1. Install Python.
-2. Install the required libraries:
-
-   ```bash
-   pip install numpy sympy
-   ```
-3. Open bond_price.py and edit the example input values to test different bonds, market prices, and target cash-flow profiles.
-4. Save the code in a Python file, such as `bond_price.py`.
-5. Run it
-
-The script runs the calculations using your specified inputs and prints the results.
-
-## Limitations
-
-- Bond coupon payments are assumed to occur semi-annually.
-- The model does not account for transaction costs, taxes, bid–ask spreads, or liquidity constraints.
-- The arbitrage function searches subsets of the supplied bonds, so the computation can become expensive as the number of available bonds increases.
-- Results depend on the supplied cash flows and market prices. A theoretical price difference does not necessarily represent a risk-free, executable arbitrage opportunity.
-
-## Purpose
-
-This project demonstrates the application of mathematical modelling and Python programming to fixed-income valuation, portfolio replication, and quantitative finance.
+The bond parameters, market prices, available bonds and target cash flows can be changed directly in the code to test different scenarios.
