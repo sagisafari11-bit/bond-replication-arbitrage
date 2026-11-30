@@ -2,7 +2,7 @@ import sympy as sp
 import numpy as np
 def bond_price(face_value,coupun_rate,maturity,years):
     coupon = face_value * coupun_rate / 2
-    n=int(years)*2
+    n=int(years*2)
     price=0
     for k in range(1,n+1):
         price+=coupon/((1+maturity/2)**k)
